@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { EXPERIENCES, LABS, LINKS, PROFILE, PROJECTS, SECTIONS, SKILL_GROUPS, STATUS } from '../data'
 
 /**
@@ -23,6 +23,17 @@ const HELP = [
   '  clear           limpa a tela',
   '  exit            fecha o terminal (ou Esc)',
 ]
+
+/**
+ * Tecla morta: abrir com o til do ABNT2 deixa o acento "pendente", e ele cai na primeira tecla digitada
+ * no terminal ("~help", ou "ã" se a primeira letra for "a"). Remove esse resíduo do começo do texto.
+ */
+function stripDeadKey(v: string) {
+  if (/^[~`´^¨˜]/.test(v)) return v.slice(1)
+  const [first = '', ...rest] = Array.from(v)
+  const base = first.normalize('NFD').replace(/[\u0300-\u0303\u0308]/g, '')
+  return base && base !== first ? base + rest.join('') : v
+}
 
 const slug = (s: string) =>
   s
@@ -86,6 +97,8 @@ export function Terminal() {
   const input = useRef<HTMLInputElement>(null)
   const screen = useRef<HTMLDivElement>(null)
   const opener = useRef<Element | null>(null)
+  /** Aberto pelo atalho de teclado: a primeira digitação pode trazer o til da tecla morta junto. */
+  const openedByKey = useRef(false)
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -95,11 +108,13 @@ export function Terminal() {
       if (tilde && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault()
         opener.current = document.activeElement
+        openedByKey.current = true
         setOpen(true)
       }
     }
     const onOpen = () => {
       opener.current = document.activeElement
+      openedByKey.current = false
       setOpen(true)
     }
     window.addEventListener('keydown', onKey)
@@ -145,6 +160,21 @@ export function Terminal() {
     }
     const isErr = res.length === 1 && /não encontrad|negada/.test(res[0])
     setLines((l) => [...l, echo, ...res.map((text) => ({ kind: isErr ? 'err' : 'out', text }) as Line)])
+  }
+
+  // Enquanto o acento ainda está sendo composto (IME) não mexe no texto; limpa assim que ele vira caractere.
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value
+    if (openedByKey.current && !(e.nativeEvent as InputEvent).isComposing) {
+      openedByKey.current = false
+      return setValue(stripDeadKey(v))
+    }
+    setValue(v)
+  }
+  const onCompositionEnd = (e: CompositionEvent<HTMLInputElement>) => {
+    if (!openedByKey.current) return
+    openedByKey.current = false
+    setValue(stripDeadKey(e.currentTarget.value))
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -201,7 +231,8 @@ export function Terminal() {
               id="term-input"
               ref={input}
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={onChange}
+              onCompositionEnd={onCompositionEnd}
               onKeyDown={onKeyDown}
               autoComplete="off"
               autoCapitalize="off"
