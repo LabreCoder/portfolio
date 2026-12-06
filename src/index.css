@@ -189,16 +189,98 @@
   }
 }
 
-/* Placa de ardósia do topo: flutua de leve. */
-.float {
-  animation: float 8s ease-in-out infinite alternate;
+/* Placa do topo (neofetch): entrada única quando a placa aparece (.is-in no [data-reveal] em volta).
+   --t é o atraso de cada passo, definido no Hero. Sem JS, tudo já aparece pronto. */
+.js .neo-step,
+.js .neo-line,
+.js .neo-pop {
+  opacity: 0;
 }
-@keyframes float {
+.js .is-in .neo-step {
+  animation: neo-rise 0.4s ease-out var(--t) both;
+}
+.js .is-in .neo-line {
+  transform-origin: left;
+  animation: neo-draw 0.45s ease-out var(--t) both;
+}
+.js .is-in .neo-pop {
+  transform-origin: bottom;
+  animation: neo-pop 0.25s ease-out var(--t) both;
+}
+/* "neofetch" sendo digitado: 8 letras em fonte mono = 8ch. */
+.neo-type {
+  display: inline-block;
+  width: 8ch;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.js .neo-type {
+  width: 0;
+}
+.js .is-in .neo-type {
+  animation: neo-type 0.64s steps(8) 0.5s both;
+}
+/* Cursor que acompanha a digitação e some quando o comando termina. */
+.neo-caret {
+  display: none;
+}
+.js .neo-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: rgb(231 216 255 / 0.8);
+}
+.js .is-in .neo-caret {
+  animation: neo-caret 1.3s steps(1) both;
+}
+@keyframes neo-rise {
   from {
-    transform: translateY(0) rotate(-2deg);
+    opacity: 0;
+    translate: 0 4px;
   }
   to {
-    transform: translateY(-10px) rotate(-1deg);
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes neo-draw {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes neo-pop {
+  from {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes neo-type {
+  from {
+    width: 0;
+  }
+  to {
+    width: 8ch;
+  }
+}
+@keyframes neo-caret {
+  0%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -263,9 +345,25 @@
     translate: none;
     transition: none;
   }
+  .js .neo-step,
+  .js .neo-line,
+  .js .neo-pop,
+  .js .is-in .neo-step,
+  .js .is-in .neo-line,
+  .js .is-in .neo-pop {
+    opacity: 1;
+    animation: none;
+  }
+  .js .neo-type,
+  .js .is-in .neo-type {
+    width: 8ch;
+    animation: none;
+  }
+  .js .neo-caret {
+    display: none;
+  }
   .sweep,
   .breathe,
-  .float,
   .cursor,
   .live-dot::after,
   .scroll-line,
@@ -299,6 +397,19 @@
   .js [data-reveal] {
     opacity: 1 !important;
     translate: none !important;
+  }
+  .js .neo-step,
+  .js .neo-line,
+  .js .neo-pop {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .js .neo-type {
+    width: 8ch !important;
+    animation: none !important;
+  }
+  .js .neo-caret {
+    display: none !important;
   }
   .card {
     backdrop-filter: none;
